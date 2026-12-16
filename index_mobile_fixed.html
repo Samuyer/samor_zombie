@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="fa">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>SAMOR ZOMBIE SURVIVAL — V4</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#080d0c;color:#f1f3ed;font-family:Arial,sans-serif;touch-action:none}
+canvas{display:block;width:100vw;height:100vh;outline:none}
+#hud{position:fixed;top:14px;left:14px;right:14px;display:none;justify-content:space-between;gap:10px;z-index:3;pointer-events:none;text-shadow:0 2px 6px #000;font-weight:bold}
+.panel{background:linear-gradient(145deg,#101d19ed,#07100ee8);border:1px solid #71827688;border-radius:11px;padding:10px 13px;min-width:118px;box-shadow:0 5px 20px #0008}
+.track{height:10px;width:150px;max-width:28vw;background:#38413c;border-radius:9px;margin-top:7px;overflow:hidden}.fill{height:100%;width:100%;background:linear-gradient(90deg,#bd302b,#ff7650);transition:width .12s}
+#overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:5;background:radial-gradient(ellipse at center,#1d3028ed,#050908f7);text-align:center;padding:18px}
+.card{max-width:580px;width:100%;padding:32px 24px;border:1px solid #718778;border-radius:18px;background:linear-gradient(145deg,#101c18f5,#07100ff5);box-shadow:0 0 65px #000}
+h1{font-size:clamp(38px,8vw,72px);color:#ff831f;letter-spacing:3px;margin:0 0 4px;text-shadow:0 0 22px #c34b16}
+h2{letter-spacing:4px;margin:0 0 20px;color:#d9e3dc}
+p{color:#bdc9c0;line-height:1.8}
+button{border:1px solid #ffb064;border-radius:8px;background:linear-gradient(#ff9a3e,#dc6416);color:#17100a;font-size:17px;font-weight:bold;padding:13px 30px;cursor:pointer;margin:8px;box-shadow:0 4px 16px #0007}
+button:hover{filter:brightness(1.13)}
+.small{font-size:12px;color:#89988e}
+#sound{position:fixed;right:15px;bottom:15px;z-index:4;display:none;background:#0a1512;color:#fff;border:1px solid #718277;padding:9px 13px;font-size:13px}
+#touch{position:fixed;bottom:22px;left:22px;display:none;z-index:4;width:142px;height:142px;border-radius:50%;background:radial-gradient(circle,#263b31bb 0 34%,#0b1712bb 36% 68%,#91a39466 70% 73%,#101b16aa 75%);border:2px solid #91a39499;box-shadow:0 5px 22px #0009;touch-action:none;user-select:none}
+#stick{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;background:linear-gradient(145deg,#aebcafdd,#40584bdd);border:2px solid #d5e0d2;box-shadow:0 3px 12px #000b;pointer-events:none}
+#shootTouch{position:fixed;right:22px;bottom:28px;display:none;z-index:4;border-radius:50%;width:82px;height:82px;padding:0;margin:0;background:#a43c20e8;color:white;border:2px solid #ffb078;box-shadow:0 4px 18px #000a;touch-action:none;user-select:none}
+@media(pointer:coarse){
+ #touch,#shootTouch{display:block}
+ #hud{top:7px;left:7px;right:7px;gap:5px;flex-wrap:wrap;justify-content:space-between}
+ #hud .panel{min-width:0;padding:6px 8px;border-radius:8px;font-size:11px;flex:1 1 auto;text-align:center}
+ #hud .track{width:100%;max-width:none;height:7px;margin-top:4px}
+ #hud #timer{font-size:17px!important;margin-left:2px!important}
+ #touch{width:128px;height:128px;bottom:18px;left:16px}
+ #stick{width:54px;height:54px;margin:-27px 0 0 -27px}
+ #shootTouch{width:74px;height:74px;right:17px;bottom:23px;font-size:14px}
+}
+@media(pointer:coarse) and (orientation:landscape){
+ #hud{flex-wrap:nowrap}
+ #hud .panel{font-size:12px}
+}
+</style>
+
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#080d0c">
+<meta name="application-name" content="SAMOR ZOMBIE SURVIVAL">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+</head>
+<body>
+<canvas id="game" tabindex="0"></canvas>
+<div id="hud">
+ <div class="panel">❤️ HEALTH<div class="track"><div class="fill" id="health"></div></div></div>
+ <div class="panel">☠ SCORE <span id="score">0</span><br><br>WAVE <span id="wave">1</span></div>
+ <div class="panel">ZOMBIES <span id="count">0</span></div>
+  <div class="panel" id="timerPanel">⏱ TIME LEFT <span id="timer" style="font-size:25px;color:#ffb064;margin-left:7px">05:00</span></div>
+</div>
+<button id="sound" onclick="toggleMusic()">🔊 MUSIC</button>
+<div id="touch">
+ <div style="display:grid;grid-template-columns:repeat(3,48px)">
+  <span></span><button data-key="w">▲</button><span></span>
+  <button data-key="a">◀</button><button data-key="s">▼</button><button data-key="d">▶</button>
+ </div>
+</div>
+<button id="shootTouch">FIRE</button>
+<div id="overlay"><div class="card" id="menu">
+ <h1 dir="rtl" style="letter-spacing:0;font-size:clamp(34px,6vw,58px)">سلام شومبول تو گروهتون</h1>
+ <p style='font-size:13px;color:#ffb36b'>WASD MOVE · MOUSE AIM · CLICK / SPACE FIRE</p>
+ <button id="start" dir="rtl">بمال روم</button>
+ <p>MOVE: W A S D<br>AIM: MOUSE · SHOOT: LEFT CLICK / SPACE</p>
+</div></div>
+<audio id="music" src="background.mp3" loop preload="auto"></audio>
+<script>
+'use strict';
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+const overlay=document.getElementById('overlay'),music=document.getElementById('music');
+let W=0,H=0,dpr=1,playing=false,player=null,zombies=[],bullets=[],particles=[],keys=Object.create(null),mouse={x:innerWidth/2,y:innerHeight/2},score=0,wave=1,spawnClock=0,lastShot=0,lastTime=0,musicOn=true,audioCtx=null,shotHeld=false,worldTime=0,shake=0,rain=[],decals=[],muzzle=0,timeLeft=300;
+let joy={x:0,y:0,pointer:null},firePointer=null;
+function resize(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);if(player){player.x=Math.min(W-24,Math.max(24,player.x));player.y=Math.min(H-24,Math.max(24,player.y));}draw()}
+addEventListener('resize',resize);
+function audio(){if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume()}
+function tone(freq,duration,type='sine',volume=.035,delay=0){if(!audioCtx)return;let o=audioCtx.createOscillator(),g=audioCtx.createGain(),t=audioCtx.currentTime+delay;o.type=type;o.frequency.setValueAtTime(freq,t);g.gain.setValueAtTime(volume,t);g.gain.exponentialRampToValueAtTime(.001,t+duration);o.connect(g);g.connect(audioCtx.destination);o.start(t);o.stop(t+duration)}
+function shotSound(){tone(115,.10,'square',.04);tone(58,.13,'triangle',.025,.015)}
+function endSound(){[660,880,740].forEach((n,i)=>tone(n,.72,'sine',.05,i*.85))}
+function toggleMusic(){musicOn=!musicOn;if(musicOn)music.play().catch(()=>{});else music.pause();document.getElementById('sound').textContent=musicOn?'🔊 MUSIC':'🔇 MUSIC'}
+function startGame(){audio();keys=Object.create(null);musicOn=true;music.volume=.48;music.currentTime=0;music.play().catch(()=>{});overlay.style.display='none';document.getElementById('hud').style.display='flex';document.getElementById('sound').style.display='block';player={x:W/2,y:H/2,r:16,hp:140,speed:270,angle:0,inv:0,walk:0};zombies=[];bullets=[];particles=[];decals=[];rain=[];for(let i=0;i<150;i++)rain.push({x:Math.random()*W,y:Math.random()*H,v:360+Math.random()*420,len:7+Math.random()*12});score=0;wave=1;spawnClock=0;shake=0;muzzle=0;timeLeft=300;document.getElementById('timer').textContent='05:00';playing=true;lastTime=performance.now();worldTime=0;mouse={x:W/2+100,y:H/2};for(let i=0;i<5;i++)spawnZombie();canvas.focus();requestAnimationFrame(loop)}
+document.getElementById('start').addEventListener('click',startGame);
+function spawnZombie(){let side=Math.floor(Math.random()*4),x=side===0?-35:side===1?W+35:Math.random()*W,y=side===2?-35:side===3?H+35:Math.random()*H;let hp=1+Math.floor(wave/5);zombies.push({x,y,r:17+Math.random()*4,hp,speed:34+Math.random()*14+wave*2.1,hit:0,phase:Math.random()*6.28})}
+function shoot(){if(!playing||!player)return;let now=performance.now();if(now-lastShot<210)return;lastShot=now;muzzle=.09;let a=Math.atan2(mouse.y-player.y,mouse.x-player.x);bullets.push({x:player.x+Math.cos(a)*22,y:player.y+Math.sin(a)*22,vx:Math.cos(a)*720,vy:Math.sin(a)*720,life:1.05});burst(player.x+Math.cos(a)*32,player.y+Math.sin(a)*32,'#ffb34e',6);shake=Math.max(shake,2.2);shotSound()}
+function setKey(e,on){let code=e.code;let k=({KeyW:'w',KeyA:'a',KeyS:'s',KeyD:'d',ArrowUp:'arrowup',ArrowDown:'arrowdown',ArrowLeft:'arrowleft',ArrowRight:'arrowright',Space:' '})[code]||String(e.key||'').toLowerCase();if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();if(['w','a','s','d'].includes(k))keys[k]=on;if(on&&code==='Space')shoot();if(on&&k==='m'&&!e.repeat)toggleMusic()}
+document.addEventListener('keydown',e=>setKey(e,true),{passive:false});document.addEventListener('keyup',e=>setKey(e,false),{passive:false});window.addEventListener('blur',()=>{keys=Object.create(null);shotHeld=false});document.addEventListener('visibilitychange',()=>{if(document.hidden){keys=Object.create(null);shotHeld=false}else if(playing){canvas.focus()}});
+canvas.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'){mouse.x=e.clientX;mouse.y=e.clientY}});
+canvas.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button===0){if(playing)canvas.focus();mouse.x=e.clientX;mouse.y=e.clientY;shotHeld=true;shoot()}});
+addEventListener('pointerup',e=>{if(e.pointerType==='mouse')shotHeld=false});
+addEventListener('pointermove',e=>{if(shotHeld&&e.pointerType!=='mouse'){mouse.x=e.clientX;mouse.y=e.clientY}});
+const joyBase=document.getElementById('touch'),stick=document.getElementById('stick');
+function moveJoy(e){
+ const r=joyBase.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
+ let dx=e.clientX-cx,dy=e.clientY-cy,limit=r.width*.34,len=Math.hypot(dx,dy);
+ if(len>limit){dx=dx/len*limit;dy=dy/len*limit}
+ joy.x=dx/limit;joy.y=dy/limit;stick.style.transform=`translate(${dx}px,${dy}px)`;
+}
+function resetJoy(){joy.x=0;joy.y=0;joy.pointer=null;stick.style.transform='translate(0px,0px)'}
+joyBase.addEventListener('pointerdown',e=>{e.preventDefault();joy.pointer=e.pointerId;joyBase.setPointerCapture(e.pointerId);moveJoy(e)});
+joyBase.addEventListener('pointermove',e=>{if(e.pointerId===joy.pointer){e.preventDefault();moveJoy(e)}});
+['pointerup','pointercancel','lostpointercapture'].forEach(ev=>joyBase.addEventListener(ev,resetJoy));
+const fireBtn=document.getElementById('shootTouch');
+fireBtn.addEventListener('pointerdown',e=>{e.preventDefault();firePointer=e.pointerId;shotHeld=true;mouse.x=e.clientX;mouse.y=e.clientY;fireBtn.setPointerCapture(e.pointerId);shoot()});
+fireBtn.addEventListener('pointermove',e=>{if(e.pointerId===firePointer){mouse.x=e.clientX;mouse.y=e.clientY}});
+function stopFire(e){if(e.pointerId===firePointer){shotHeld=false;firePointer=null}}
+['pointerup','pointercancel','lostpointercapture'].forEach(ev=>fireBtn.addEventListener(ev,stopFire));
+function burst(x,y,color,n=8){for(let i=0;i<n;i++){let a=Math.random()*Math.PI*2,s=35+Math.random()*170;particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.25+Math.random()*.4,color,size:1+Math.random()*3})}}
+function endGame(timeUp=false){playing=false;music.pause();endSound();overlay.style.display='flex';overlay.innerHTML=`<div class="card"><h1>${timeUp?"TIME'S UP!":"GAME OVER"}</h1><h2>SAMOR SURVIVOR</h2><p>${timeUp?'پنج دقیقه تموم شد!':'شخصیتت از بین رفت!'}</p><p>FINAL SCORE: <b>${score}</b></p><p>WAVE REACHED: <b>${wave}</b></p><button onclick="location.reload()">PLAY AGAIN</button></div>`}
+function update(dt){
+ timeLeft=Math.max(0,timeLeft-dt);
+ const mins=Math.floor(timeLeft/60),secs=Math.floor(timeLeft%60);
+ document.getElementById('timer').textContent=String(mins).padStart(2,'0')+':'+String(secs).padStart(2,'0');
+ if(timeLeft<=0){endGame(true);return}
+ let dx=(keys.d?1:0)-(keys.a?1:0)+joy.x,dy=(keys.s?1:0)-(keys.w?1:0)+joy.y,len=Math.hypot(dx,dy)||1;
+ if(dx||dy){player.x+=dx/len*player.speed*dt;player.y+=dy/len*player.speed*dt;player.walk+=dt*12}
+ player.x=Math.max(22,Math.min(W-22,player.x));player.y=Math.max(22,Math.min(H-22,player.y));player.angle=Math.atan2(mouse.y-player.y,mouse.x-player.x);player.inv=Math.max(0,player.inv-dt);
+ if(shotHeld&&performance.now()-lastShot>210)shoot();
+ spawnClock+=dt;if(spawnClock>Math.max(.65,1.85-wave*.035)){spawnClock=0;spawnZombie();if(Math.random()<Math.min(.5,.12+wave*.018))spawnZombie()}
+ for(let z of zombies){let a=Math.atan2(player.y-z.y,player.x-z.x),d=Math.hypot(player.x-z.x,player.y-z.y);z.x+=Math.cos(a)*z.speed*dt;z.y+=Math.sin(a)*z.speed*dt;z.phase+=dt*5;z.hit=Math.max(0,(z.hit||0)-dt);if(d<z.r+player.r&&player.inv<=0){player.hp-=8;player.inv=.72;shake=7;burst(player.x,player.y,'#ff553d',14);if(player.hp<=0){player.hp=0;endGame();return}}}
+ for(let b of bullets){b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt;for(let z of zombies){if(z.hp>0&&Math.hypot(b.x-z.x,b.y-z.y)<z.r+5){z.hp--;b.life=0;z.hit=.12;burst(b.x,b.y,'#ffc078',7);shake=Math.max(shake,1.3);if(z.hp<=0){score+=10;decals.push({x:z.x,y:z.y,r:7+Math.random()*8,a:.55});burst(z.x,z.y,'#85a76c',20)}}}}
+ bullets=bullets.filter(b=>b.life>0&&b.x>-35&&b.x<W+35&&b.y>-35&&b.y<H+35);zombies=zombies.filter(z=>z.hp>0);
+ muzzle=Math.max(0,muzzle-dt);shake=Math.max(0,shake-dt*18);rain.forEach(r=>{r.x-=dt*90;r.y+=r.v*dt;if(r.y>H+20){r.y=-20;r.x=Math.random()*W}if(r.x< -20)r.x=W+20});particles.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.98;p.vy*=.98;p.life-=dt});particles=particles.filter(p=>p.life>0);
+ wave=1+Math.floor(score/100);document.getElementById('health').style.width=(player.hp/140*100)+'%';document.getElementById('score').textContent=score;document.getElementById('wave').textContent=wave;document.getElementById('count').textContent=zombies.length;
+}
+function building(x,y,w,h,seed){
+ ctx.save();ctx.translate(x,y);
+ const depth=13;
+ // cast shadow and visible right/front side
+ ctx.fillStyle='#050807';ctx.beginPath();ctx.moveTo(8,depth+8);ctx.lineTo(w+depth+8,depth+8);ctx.lineTo(w+depth+8,h+depth+8);ctx.lineTo(8,h+depth+8);ctx.closePath();ctx.fill();
+ let wall=ctx.createLinearGradient(0,0,w,h);wall.addColorStop(0,'#536057');wall.addColorStop(.5,'#354139');wall.addColorStop(1,'#202b25');
+ ctx.fillStyle=wall;ctx.fillRect(0,0,w,h);
+ ctx.fillStyle='#1b2620';ctx.beginPath();ctx.moveTo(w,0);ctx.lineTo(w+depth,depth);ctx.lineTo(w+depth,h+depth);ctx.lineTo(w,h);ctx.closePath();ctx.fill();
+ ctx.fillStyle='#657267';ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(depth, -depth);ctx.lineTo(w+depth,-depth);ctx.lineTo(w,0);ctx.closePath();ctx.fill();
+ ctx.strokeStyle='#829084';ctx.lineWidth=2;ctx.strokeRect(1,1,w-2,h-2);
+ ctx.fillStyle='#18231e';ctx.fillRect(7,7,w-14,h-14);
+ let cols=Math.max(2,Math.floor(w/34)),rows=Math.max(2,Math.floor(h/31));
+ for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
+   let wx=14+c*(w-25)/cols,wy=13+r*(h-25)/rows;
+   ctx.fillStyle=((r*7+c*11+seed)%5===0)?'#d5a45b':'#829487';
+   ctx.globalAlpha=((r+c+seed)%4===0)?.32:.72;
+   ctx.fillRect(wx,wy,10,8);
+   ctx.fillStyle='#101713';ctx.fillRect(wx+2,wy+2,6,4);
+   ctx.globalAlpha=1;
+ }
+ ctx.fillStyle='#101713';ctx.fillRect(w*.42,h*.68,w*.18,h*.32);
+ ctx.strokeStyle='#9aa79a';ctx.globalAlpha=.5;ctx.beginPath();ctx.moveTo(w*.1,h*.5);ctx.lineTo(w*.3,h*.45);ctx.lineTo(w*.37,h*.52);ctx.stroke();ctx.globalAlpha=1;
+ // roof vents
+ ctx.fillStyle='#26332c';ctx.fillRect(w*.15,h*.13,Math.max(14,w*.2),9);
+ ctx.fillStyle='#758177';ctx.fillRect(w*.15,h*.13,Math.max(14,w*.2),3);
+ ctx.restore();
+}
+function drawGround(){ctx.fillStyle='#17211d';ctx.fillRect(0,0,W,H);
+ctx.strokeStyle='#202e27';ctx.lineWidth=1;for(let x=0;x<W;x+=42){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke()}for(let y=0;y<H;y+=42){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}
+ctx.fillStyle='#252d28';ctx.fillRect(0,H*.43,W,H*.16);ctx.fillRect(W*.43,0,W*.14,H);
+ctx.setLineDash([25,22]);ctx.strokeStyle='#8c8060';ctx.globalAlpha=.35;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,H*.51);ctx.lineTo(W,H*.51);ctx.moveTo(W*.5,0);ctx.lineTo(W*.5,H);ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1;
+let b=[[-15,-15,W*.27,H*.27,1],[W*.72,-12,W*.29,H*.28,2],[-12,H*.72,W*.29,H*.3,3],[W*.73,H*.72,W*.29,H*.3,4],[W*.04,H*.04,W*.16,H*.13,5],[W*.79,H*.05,W*.15,H*.13,6],[W*.04,H*.79,W*.16,H*.14,7],[W*.80,H*.80,W*.15,H*.13,8]];
+b.forEach(a=>building(...a));
+// scattered cracks, road stains and debris
+for(let i=0;i<34;i++){let x=(i*197+73)%W,y=(i*313+41)%H;ctx.strokeStyle=i%3?'#080e0b':'#655b49';ctx.globalAlpha=.28;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+7+(i%5)*3,y+3+(i%4)*2);ctx.lineTo(x+12+(i%6)*3,y-2+(i%7)*2);ctx.stroke()}ctx.globalAlpha=1;
+for(let i=0;i<25;i++){let x=(i*173+31)%W,y=(i*257+83)%H;ctx.fillStyle=i%3?'#3b4038':'#6a5942';ctx.save();ctx.translate(x,y);ctx.rotate(i*.7);ctx.fillRect(-3,-2,7,4);ctx.restore()}
+}
+const fires=[
+ {x:.34,y:.36,s:1.0},{x:.67,y:.62,s:.82},{x:.17,y:.68,s:.72},
+ {x:.83,y:.31,s:.9},{x:.52,y:.16,s:.65}
+];
+function drawFire(t){
+ for(let i=0;i<fires.length;i++){
+  const f=fires[i],x=f.x*W,y=f.y*H,s=f.s;
+  ctx.save();
+  let glow=ctx.createRadialGradient(x,y,2,x,y,48*s);
+  glow.addColorStop(0,'#ffb13b55');glow.addColorStop(1,'#ff4a0800');
+  ctx.fillStyle=glow;ctx.beginPath();ctx.arc(x,y,48*s,0,Math.PI*2);ctx.fill();
+  for(let k=0;k<4;k++){
+   let flick=Math.sin(t*0.009+i*2+k*1.7)*3;
+   ctx.fillStyle=k%2?'#ff6a19':'#ffb12e';
+   ctx.beginPath();
+   ctx.moveTo(x-9*s+k*3,y+8*s);
+   ctx.quadraticCurveTo(x-13*s+k*4,y-10*s-flick,x-2*s+k*3,y-25*s-flick);
+   ctx.quadraticCurveTo(x+3*s+k*3,y-9*s-flick,x+8*s-k*2,y+8*s);
+   ctx.closePath();ctx.fill();
+  }
+  ctx.fillStyle='#fff0a0';ctx.beginPath();ctx.ellipse(x,y+3*s,4*s,8*s,0,0,Math.PI*2);ctx.fill();
+  ctx.restore();
+ }
+}
+function drawZombie(z){ctx.save();ctx.translate(z.x,z.y);let bob=Math.sin(z.phase)*1.5;ctx.translate(0,bob);
+ctx.fillStyle='#080d0b88';ctx.beginPath();ctx.ellipse(2,10,z.r*1.1,z.r*.7,0,0,Math.PI*2);ctx.fill();
+ctx.strokeStyle='#405d3e';ctx.lineWidth=8;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-8,-2);ctx.lineTo(-z.r-7,-10+Math.sin(z.phase)*3);ctx.moveTo(8,-2);ctx.lineTo(z.r+7,-9-Math.sin(z.phase)*3);ctx.stroke();
+let g=ctx.createRadialGradient(-5,-7,2,0,0,z.r+3);g.addColorStop(0,'#9bb878');g.addColorStop(1,'#38543b');ctx.fillStyle=z.hit>0?'#d9e8c1':g;ctx.beginPath();ctx.arc(0,0,z.r,0,Math.PI*2);ctx.fill();
+ctx.fillStyle='#d7e6a1';ctx.beginPath();ctx.arc(-6,-4,3,0,7);ctx.arc(6,-4,3,0,7);ctx.fill();ctx.fillStyle='#a7352b';ctx.beginPath();ctx.arc(-6,-4,1.3,0,7);ctx.arc(6,-4,1.3,0,7);ctx.fill();
+ctx.strokeStyle='#18251a';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-6,7);ctx.lineTo(-2,9);ctx.lineTo(3,7);ctx.lineTo(7,9);ctx.stroke();
+ctx.fillStyle='#a7c27b';ctx.fillRect(-4,-z.r-5,8,4);if(z.hp>1){ctx.fillStyle='#251b18';ctx.fillRect(-z.r,-z.r-12,z.r*2,3);ctx.fillStyle='#d95b43';ctx.fillRect(-z.r,-z.r-12,z.r*2*(z.hp/(1+Math.floor(wave/5))),3)}ctx.restore()}
+function drawPlayer(){ctx.save();ctx.translate(player.x,player.y);ctx.rotate(player.angle);
+ctx.fillStyle='#05080799';ctx.beginPath();ctx.ellipse(1,12,19,10,0,0,7);ctx.fill();
+ctx.fillStyle='#263a34';ctx.fillRect(-13,-12,25,25);ctx.fillStyle='#788d79';ctx.fillRect(-10,-10,18,19);
+ctx.fillStyle='#c2a77b';ctx.beginPath();ctx.arc(0,-2,7,0,7);ctx.fill();ctx.fillStyle='#27302c';ctx.fillRect(-7,-13,14,7);
+ctx.fillStyle='#252b29';ctx.fillRect(4,-5,25,10);ctx.fillStyle='#aeb8a9';ctx.fillRect(22,-3,10,6);ctx.fillStyle='#d77b35';ctx.fillRect(29,-2,4,4);if(muzzle>0){ctx.shadowBlur=22;ctx.shadowColor='#ffb43d';ctx.fillStyle='#fff0a0';ctx.beginPath();ctx.moveTo(33,-5);ctx.lineTo(48,0);ctx.lineTo(33,5);ctx.closePath();ctx.fill();ctx.shadowBlur=0}
+ctx.restore();if(player.inv>0){ctx.strokeStyle='#ff674d';ctx.lineWidth=3;ctx.beginPath();ctx.arc(player.x,player.y,24,0,7);ctx.stroke()}}
+function draw(){if(!W||!H)return;ctx.clearRect(0,0,W,H);ctx.save();if(shake>0)ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);drawGround();for(let d of decals){ctx.fillStyle=`rgba(91,25,19,${d.a})`;ctx.beginPath();ctx.ellipse(d.x,d.y,d.r*1.5,d.r,.2,0,Math.PI*2);ctx.fill()}drawFire(performance.now());for(let b of bullets){ctx.fillStyle='#ffe0a0';ctx.shadowBlur=16;ctx.shadowColor='#ff9d38';ctx.beginPath();ctx.arc(b.x,b.y,4,0,7);ctx.fill();ctx.shadowBlur=0}zombies.forEach(drawZombie);if(player)drawPlayer();for(let p of particles){ctx.globalAlpha=Math.max(0,p.life*2);ctx.fillStyle=p.color;ctx.shadowBlur=7;ctx.shadowColor=p.color;ctx.fillRect(p.x,p.y,p.size,p.size)}ctx.shadowBlur=0;ctx.globalAlpha=1;
+// atmospheric rain streaks
+ctx.strokeStyle='#9fb7b0';ctx.globalAlpha=.18;ctx.lineWidth=1;ctx.beginPath();for(let r of rain){ctx.moveTo(r.x,r.y);ctx.lineTo(r.x-4,r.y+r.len)}ctx.stroke();ctx.globalAlpha=1;
+let fog=ctx.createRadialGradient(W*.5,H*.48,Math.min(W,H)*.12,W*.5,H*.48,Math.max(W,H)*.78);fog.addColorStop(0,'#9bb2a008');fog.addColorStop(.65,'#08100c35');fog.addColorStop(1,'#000000c9');ctx.fillStyle=fog;ctx.fillRect(0,0,W,H);ctx.restore()}
+function loop(t){if(!playing)return;let dt=Math.min((t-lastTime)/1000,.035);lastTime=t;update(dt);draw();if(playing)requestAnimationFrame(loop)}
+resize();draw();
+</script>
+
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./service-worker.js').catch(err => {
+      console.error('Service worker registration failed:', err);
+    });
+  });
+}
+</script>
+
+</body></html>
