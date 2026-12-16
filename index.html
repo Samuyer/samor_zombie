@@ -18,7 +18,7 @@ p{color:#bdc9c0;line-height:1.8}
 button{border:1px solid #ffb064;border-radius:8px;background:linear-gradient(#ff9a3e,#dc6416);color:#17100a;font-size:17px;font-weight:bold;padding:13px 30px;cursor:pointer;margin:8px;box-shadow:0 4px 16px #0007}
 button:hover{filter:brightness(1.13)}
 .small{font-size:12px;color:#89988e}
-#sound{position:fixed;right:15px;bottom:15px;z-index:4;display:none;background:#0a1512;color:#fff;border:1px solid #718277;padding:9px 13px;font-size:13px}
+#sound{position:fixed;right:14px;top:112px;bottom:auto;z-index:4;display:none;background:#0a1512;color:#fff;border:1px solid #718277;padding:9px 13px;font-size:13px}
 #touch{position:fixed;bottom:22px;left:22px;display:none;z-index:4;width:142px;height:142px;border-radius:50%;background:radial-gradient(circle,#263b31bb 0 34%,#0b1712bb 36% 68%,#91a39466 70% 73%,#101b16aa 75%);border:2px solid #91a39499;box-shadow:0 5px 22px #0009;touch-action:none;user-select:none}
 #stick{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;background:linear-gradient(145deg,#aebcafdd,#40584bdd);border:2px solid #d5e0d2;box-shadow:0 3px 12px #000b;pointer-events:none}
 #shootTouch{position:fixed;right:22px;bottom:28px;display:none;z-index:4;border-radius:50%;width:82px;height:82px;padding:0;margin:0;background:#a43c20e8;color:white;border:2px solid #ffb078;box-shadow:0 4px 18px #000a;touch-action:none;user-select:none}
@@ -29,6 +29,7 @@ button:hover{filter:brightness(1.13)}
  #hud .track{width:100%;max-width:none;height:7px;margin-top:4px}
  #hud #timer{font-size:17px!important;margin-left:2px!important}
  #touch{width:128px;height:128px;bottom:18px;left:16px}
+ #sound{top:112px;right:10px;padding:7px 10px;font-size:12px}
  #stick{width:54px;height:54px;margin:-27px 0 0 -27px}
  #shootTouch{width:74px;height:74px;right:17px;bottom:23px;font-size:14px}
 }
@@ -52,11 +53,8 @@ button:hover{filter:brightness(1.13)}
   <div class="panel" id="timerPanel">⏱ TIME LEFT <span id="timer" style="font-size:25px;color:#ffb064;margin-left:7px">05:00</span></div>
 </div>
 <button id="sound" onclick="toggleMusic()">🔊 MUSIC</button>
-<div id="touch">
- <div style="display:grid;grid-template-columns:repeat(3,48px)">
-  <span></span><button data-key="w">▲</button><span></span>
-  <button data-key="a">◀</button><button data-key="s">▼</button><button data-key="d">▶</button>
- </div>
+<div id="touch" aria-label="Movement joystick">
+ <div id="stick"></div>
 </div>
 <button id="shootTouch">FIRE</button>
 <div id="overlay"><div class="card" id="menu">
@@ -70,6 +68,7 @@ button:hover{filter:brightness(1.13)}
 'use strict';
 const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
 const overlay=document.getElementById('overlay'),music=document.getElementById('music');
+music.addEventListener('error',()=>{const b=document.getElementById('sound');if(b)b.textContent='⚠️ CHECK MP3'});
 let W=0,H=0,dpr=1,playing=false,player=null,zombies=[],bullets=[],particles=[],keys=Object.create(null),mouse={x:innerWidth/2,y:innerHeight/2},score=0,wave=1,spawnClock=0,lastShot=0,lastTime=0,musicOn=true,audioCtx=null,shotHeld=false,worldTime=0,shake=0,rain=[],decals=[],muzzle=0,timeLeft=300;
 let joy={x:0,y:0,pointer:null},firePointer=null;
 function resize(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);if(player){player.x=Math.min(W-24,Math.max(24,player.x));player.y=Math.min(H-24,Math.max(24,player.y));}draw()}
@@ -78,8 +77,22 @@ function audio(){if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAud
 function tone(freq,duration,type='sine',volume=.035,delay=0){if(!audioCtx)return;let o=audioCtx.createOscillator(),g=audioCtx.createGain(),t=audioCtx.currentTime+delay;o.type=type;o.frequency.setValueAtTime(freq,t);g.gain.setValueAtTime(volume,t);g.gain.exponentialRampToValueAtTime(.001,t+duration);o.connect(g);g.connect(audioCtx.destination);o.start(t);o.stop(t+duration)}
 function shotSound(){tone(115,.10,'square',.04);tone(58,.13,'triangle',.025,.015)}
 function endSound(){[660,880,740].forEach((n,i)=>tone(n,.72,'sine',.05,i*.85))}
-function toggleMusic(){musicOn=!musicOn;if(musicOn)music.play().catch(()=>{});else music.pause();document.getElementById('sound').textContent=musicOn?'🔊 MUSIC':'🔇 MUSIC'}
-function startGame(){audio();keys=Object.create(null);musicOn=true;music.volume=.48;music.currentTime=0;music.play().catch(()=>{});overlay.style.display='none';document.getElementById('hud').style.display='flex';document.getElementById('sound').style.display='block';player={x:W/2,y:H/2,r:16,hp:140,speed:270,angle:0,inv:0,walk:0};zombies=[];bullets=[];particles=[];decals=[];rain=[];for(let i=0;i<150;i++)rain.push({x:Math.random()*W,y:Math.random()*H,v:360+Math.random()*420,len:7+Math.random()*12});score=0;wave=1;spawnClock=0;shake=0;muzzle=0;timeLeft=300;document.getElementById('timer').textContent='05:00';playing=true;lastTime=performance.now();worldTime=0;mouse={x:W/2+100,y:H/2};for(let i=0;i<5;i++)spawnZombie();canvas.focus();requestAnimationFrame(loop)}
+function toggleMusic(){
+ musicOn=!musicOn;
+ const btn=document.getElementById('sound');
+ if(musicOn){
+   music.play().then(()=>{btn.textContent='🔊 MUSIC'}).catch(()=>{btn.textContent='⚠️ CHECK MP3';musicOn=false});
+ }else{music.pause();btn.textContent='🔇 MUSIC'}
+}
+function startGame(){
+ audio();
+ keys=Object.create(null);
+ musicOn=true;
+ music.volume=.48;
+ music.currentTime=0;
+ const soundButton=document.getElementById('sound');
+ music.play().then(()=>{soundButton.textContent='🔊 MUSIC'}).catch(()=>{soundButton.textContent='⚠️ CHECK MP3'});
+overlay.style.display='none';document.getElementById('hud').style.display='flex';document.getElementById('sound').style.display='block';player={x:W/2,y:H/2,r:16,hp:140,speed:270,angle:0,inv:0,walk:0};zombies=[];bullets=[];particles=[];decals=[];rain=[];for(let i=0;i<150;i++)rain.push({x:Math.random()*W,y:Math.random()*H,v:360+Math.random()*420,len:7+Math.random()*12});score=0;wave=1;spawnClock=0;shake=0;muzzle=0;timeLeft=300;document.getElementById('timer').textContent='05:00';playing=true;lastTime=performance.now();worldTime=0;mouse={x:W/2+100,y:H/2};for(let i=0;i<5;i++)spawnZombie();canvas.focus();requestAnimationFrame(loop)}
 document.getElementById('start').addEventListener('click',startGame);
 function spawnZombie(){let side=Math.floor(Math.random()*4),x=side===0?-35:side===1?W+35:Math.random()*W,y=side===2?-35:side===3?H+35:Math.random()*H;let hp=1+Math.floor(wave/5);zombies.push({x,y,r:17+Math.random()*4,hp,speed:34+Math.random()*14+wave*2.1,hit:0,phase:Math.random()*6.28})}
 function shoot(){if(!playing||!player)return;let now=performance.now();if(now-lastShot<210)return;lastShot=now;muzzle=.09;let a=Math.atan2(mouse.y-player.y,mouse.x-player.x);bullets.push({x:player.x+Math.cos(a)*22,y:player.y+Math.sin(a)*22,vx:Math.cos(a)*720,vy:Math.sin(a)*720,life:1.05});burst(player.x+Math.cos(a)*32,player.y+Math.sin(a)*32,'#ffb34e',6);shake=Math.max(shake,2.2);shotSound()}
